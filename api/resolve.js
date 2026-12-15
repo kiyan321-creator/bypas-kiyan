@@ -10,7 +10,10 @@ const MAX_HTML_BYTES = 256 * 1024; // Batas baca 256 KB
 // Sistem Domain Modular: mudah ditambah di masa depan
 const DOMAIN_HANDLERS = {
   "move2link.co": resolveStandardRedirect,
-  // "sfl.gl": resolveStandardRedirect, // Akan diaktifkan & disesuaikan di tahap berikutnya
+  "sfl.gl": resolveStandardRedirect,
+  "s.id": resolveStandardRedirect,
+  "bit.ly": resolveStandardRedirect,
+  "tinyurl.com": resolveStandardRedirect,
 };
 
 module.exports = async function handler(req, res) {
@@ -22,7 +25,6 @@ module.exports = async function handler(req, res) {
     return res.status(204).end();
   }
 
-  // Cek status API (GET)
   if (req.method === "GET") {
     return res.status(200).json({
       success: true,
@@ -31,8 +33,7 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  // Endpoint utama resolver (POST)
-  if (req.method !== "POST") {
+  if (requestIsNotPost(req)) {
     return res.status(405).json({
       success: false,
       error: "Metode tidak diizinkan. Gunakan POST.",
@@ -53,13 +54,11 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ success: false, error: "Parameter 'url' wajib diisi." });
   }
 
-  // Validasi URL & anti-SSRF awal
   const check = validatePublicUrl(rawUrl);
   if (!check.valid) {
     return res.status(400).json({ success: false, error: check.error });
   }
 
-  // Cek allowlist domain modular
   const handlerKey = findHandlerKey(check.hostname);
   if (!handlerKey) {
     return res.status(403).json({
@@ -68,7 +67,6 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  // Jalankan handler domain terkait
   try {
     const domainHandler = DOMAIN_HANDLERS[handlerKey];
     const result = await domainHandler(check.url, check.hostname);
@@ -90,6 +88,10 @@ module.exports = async function handler(req, res) {
     });
   }
 };
+
+function requestIsNotPost(req) {
+  return req.method !== "POST";
+}
 
 async function resolveStandardRedirect(startUrl, originalHost) {
   let currentUrl = startUrl;
@@ -142,6 +144,24 @@ async function resolveStandardRedirect(startUrl, originalHost) {
       continue;
     }
 
+    // Jika diblokir proteksi bot / Cloudflare (403 / 429)
+    if (response.status === 403 || response.status === 429) {
+      const snippet = await readLimitedText(response, 8192);
+      const isCfBlock =
+        response.headers.get("cf-mitigated") === "challenge" ||
+        hasHumanVerification(snippet) ||
+        snippet.toLowerCase().includes("cloudflare");
+
+      return {
+        success: false,
+        requiresHumanVerification: true,
+        error: isCfBlock
+          ? "Layanan ini dilindungi verifikasi bot/Cloudflare (403). Silakan buka link dan selesaikan verifikasi secara normal di browser."
+          : "Server shortlink menolak pemeriksaan otomatis (403). Silakan buka link secara normal di browser.",
+        status: 422,
+      };
+    }
+
     // Jika halaman merespons 200 OK tanpa HTTP redirect langsung
     if (response.ok) {
       const html = await readLimitedText(response, MAX_HTML_BYTES);
@@ -168,7 +188,7 @@ async function resolveStandardRedirect(startUrl, originalHost) {
       return {
         success: false,
         error:
-          "URL tujuan belum ditemukan lewat HTTP redirect langsung. Halaman ini kemungkinan memakai timer atau skrip interaktif di browser.",
+          "URL tujuan belum ditemukan lewat HTTP redirect langsung. Halaman ini kemungkinan memakai timer atau verifikasi di browser.",
         status: 422,
       };
     }
@@ -275,4 +295,3 @@ function extractMetaRefresh(html, baseUrl) {
     return null;
   }
 }
-
