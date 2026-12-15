@@ -1,1 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BYPAS×KIYAN — Skip The Shortlink. Get Your Destination.</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="logo">BYPAS×KIYAN</div>
+    <span class="badge">FREE VERSION</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Skip The Shortlink.<br />Get Your Destination.</h1>
+      <p>Periksa shortlink dan temukan URL tujuan aslinya dengan aman tanpa ribet.</p>
+      <div class="supported-domains">
+        <span class="domain-pill">Aktif: move2link.co</span>
+        <span class="domain-pill soon">Segera: sfl.gl</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <form id="resolver-form" class="input-group">
+        <label for="shortlink-input">Tempel URL Shortlink</label>
+        <input
+          type="url"
+          id="shortlink-input"
+          class="url-input"
+          placeholder="Contoh: https://move2link.co/c0b7bf8"
+          required
+        />
+        <button type="submit" id="submit-btn" class="btn-primary">
+          PROSES LINK
+        </button>
+      </form>
+
+      <div id="status-box" class="status-box hidden">
+        <div class="spinner"></div>
+        <span id="status-text">Memeriksa link...</span>
+      </div>
+
+      <div id="error-box" class="error-box hidden"></div>
+
+      <div id="result-box" class="result-box hidden">
+        <span class="result-label">URL Tujuan Ditemukan</span>
+        <div id="result-url" class="result-url"></div>
+        <div class="result-actions">
+          <button type="button" id="copy-btn" class="btn-copy">COPY LINK</button>
+          <a id="open-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-open">BUKA LINK</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="history-header">
+        <h2>Riwayat Link</h2>
+        <button type="button" id="clear-history-btn" class="btn-clear hidden">Hapus</button>
+      </div>
+      <div id="history-container">
+        <div id="empty-history" class="empty-history">
+          Belum ada riwayat link yang diperiksa.
+        </div>
+        <div id="history-list" class="history-list hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 BYPAS×KIYAN — Free Shortlink Resolver
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
 
